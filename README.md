@@ -1,9 +1,9 @@
 # Nimbus
 
-[![CI](https://github.com/<SEU-USUARIO>/nimbus-saas-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/<SEU-USUARIO>/nimbus-saas-dashboard/actions/workflows/ci.yml)
+[![CI](https://github.com/FernandoMachadoo/nimbus-saas-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/FernandoMachadoo/nimbus-saas-dashboard/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
-**Demonstração ao vivo:** <URL-DEMO> · **API:** <URL-API> (documentação interativa em `<URL-API>/docs`)
+**Demonstração ao vivo:** [nimbus-saas-dashboard.vercel.app](https://nimbus-saas-dashboard.vercel.app) · **API:** [nimbus-api-lsf6.onrender.com](https://nimbus-api-lsf6.onrender.com) (documentação interativa em [/docs](https://nimbus-api-lsf6.onrender.com/docs))
 
 Painel de métricas para SaaS por assinatura: receita recorrente (MRR), churn, retenção por coorte e gestão de clientes, com autenticação JWT e controle de acesso por perfil.
 
@@ -227,7 +227,7 @@ postgresql://usuario:senha@host.neon.tech/nimbus?sslmode=require
 O `render.yaml` na raiz é um Blueprint com `rootDir: backend`, `startCommand` com `uvicorn app.main:app --host 0.0.0.0 --port $PORT` e health check em `/health`. Preencha as variáveis marcadas como `sync: false`:
 
 - `DATABASE_URL`: a URL do Neon
-- `CORS_ORIGINS`: a URL pública do front na Vercel, sem barra no final: `<URL-DEMO>`
+- `CORS_ORIGINS`: a URL pública do front na Vercel, sem barra no final: [nimbus-saas-dashboard.vercel.app](https://nimbus-saas-dashboard.vercel.app)
 
 `JWT_SECRET` é gerado pelo Render. O Blueprint fixa `DEMO_MODE=true` e `TRUSTED_PROXY_HOPS=1`. Para uma instalação sem demonstração, altere `DEMO_MODE` para `false` e revise `FIRST_USER_ADMIN`.
 
@@ -237,7 +237,7 @@ O plano gratuito do Render hiberna o serviço quando fica ocioso. Por isso o fro
 
 Importe o repositório com **Root Directory** em `frontend/`. Defina a variável:
 
-- `VITE_API_URL`: a URL pública da API no Render: `<URL-API>`
+- `VITE_API_URL`: a URL pública da API no Render: [nimbus-api-lsf6.onrender.com](https://nimbus-api-lsf6.onrender.com)
 
 O `frontend/vercel.json` faz o fallback de SPA para `index.html` e envia os cabeçalhos de segurança: Content-Security-Policy restrita, `X-Frame-Options: DENY`, `Strict-Transport-Security`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`.
 
