@@ -1,0 +1,31 @@
+node_modules/
+dist/
+.env
+.env.local
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.db
+
+# Virtual Software Company
+.env.*
+!.env.example
+.claude/settings.local.json
+.ai/state/.lock
+.ai/state/*.tmp
+*.antes-svc
+
+# Caminho local da máquina
+.ai/project/sede.json
+
+# Chaves e caches
+*.pem
+*.key
+.ruff_cache/
+coverage/
+
+# ferramentas locais de IA
+CLAUDE.md
+.claude/
+.ai/

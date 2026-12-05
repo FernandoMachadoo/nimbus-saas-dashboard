@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Nimbus · Receita recorrente em tempo real</title>
+    <meta name="description" content="Plataforma de métricas para SaaS: MRR, churn, retenção por coorte e gestão de clientes." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nimbus" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Nimbus · Receita recorrente em tempo real" />
+    <meta property="og:description" content="Plataforma de métricas para SaaS: MRR, churn, retenção por coorte e gestão de clientes." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#060a18" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script>
+      // Aplica o tema antes do primeiro paint para não piscar
+      try {
+        var saved = localStorage.getItem("nimbus.theme");
+        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

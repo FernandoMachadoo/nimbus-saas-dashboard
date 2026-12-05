@@ -1,0 +1,206 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Em PR, o push novo cancela a execução anterior; na main, todo commit termina de ser verificado
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  backend:
+    name: Backend (lint e testes em SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m pytest
+
+  # A mesma suíte contra Postgres, e depois a API de verdade sobre um banco semeado
+  backend-postgres:
+    name: Backend (testes e smoke em Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nimbus
+          POSTGRES_DB: nimbus
+          # Banco descartável, acessível só dentro do runner: dispensa senha no repositório
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nimbus -d nimbus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://nimbus@localhost:5432/nimbus
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Testes no Postgres
+        env:
+          TEST_DATABASE_URL: postgresql://nimbus@localhost:5432/nimbus
+        run: python -m pytest
+      - name: Seed, API e consultas no Postgres
+        env:
+          DEMO_MODE: "true"
+        run: |
+          set -euo pipefail
+          api=http://127.0.0.1:8000
+          log="$(mktemp)"
+          # Gerado a cada execução: fora do SQLite a API recusa o segredo padrão
+          JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export JWT_SECRET
+
+          python -m app.seed --force
+
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 >"$log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat "$log"' EXIT
+
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$api/health"
+          echo
+
+          check() {
+            python -c 'import json, sys; data = json.load(sys.stdin); assert eval(sys.argv[1]), data' "$1"
+          }
+
+          curl -fsS "$api/api/meta" | check 'data["demo_mode"] is True and data["registration_open"] is False'
+
+          # Credenciais públicas da demonstração, criadas pelo seed
+          token="$(curl -fsS -H 'Content-Type: application/json' \
+            -d '{"email":"demo@nimbus.dev","password":"demo1234"}' "$api/api/auth/login" \
+            | python -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')"
+          auth="Authorization: Bearer $token"
+
+          curl -fsS -H "$auth" "$api/api/dashboard/summary" \
+            | check 'data["mrr"]["value"] > 0 and data["active_customers"]["value"] > 0'
+          for route in revenue movements retention accounts activity plans recent-signups; do
+            echo "GET /api/dashboard/$route"
+            curl -fsS -H "$auth" "$api/api/dashboard/$route" | check 'len(data) > 0'
+          done
+          curl -fsS -H "$auth" "$api/api/users" | check 'data["total"] > 0 and len(data["items"]) > 0'
+
+  frontend:
+    name: Frontend (lint, tipos, testes e build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          # Fictícia: só satisfaz a exigência do build; o artefato do CI não é publicado
+          VITE_API_URL: https://api.example.invalid
+
+  audit:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar pip-audit
+        run: pip install pip-audit==2.10.1
+      - name: pip-audit (backend)
+        run: pip-audit -r backend/requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: npm audit (frontend)
+        # Roda mesmo que o pip-audit falhe, para o relatório sair completo
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm audit
+
+  e2e:
+    name: E2E (Playwright)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+        env:
+          E2E_PYTHON: python
+      - name: Guardar traces e capturas da falha
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: frontend/e2e/.results
+          # A pasta começa com ponto: sem isto o upload a ignora
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg: #f5f6f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f7;
+  --line: #e5e8ef;
+  --line-strong: #858da3;
+  --pill: #ffffff;
+  --pill-line: #cfd4e0;
+  --ink: #0b1020;
+  --ink-2: #49536a;
+  --ink-3: #5c667e;
+  --brand: #3350f0;
+  --brand-ink: #2740cc;
+  --brand-soft: #e9edff;
+  --good: #0a7a3e;
+  --bad: #c62f2b;
+  --grid: #edeff4;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #168a61;
+  --heat: #1d5cab;
+  --shadow-card: 0 1px 2px rgb(11 16 32 / 0.04), 0 1px 1px rgb(11 16 32 / 0.02);
+  --shadow-pop: 0 24px 60px -12px rgb(11 16 32 / 0.28), 0 4px 12px rgb(11 16 32 / 0.08);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #090c13;
+  --surface: #10141d;
+  --surface-2: #171c27;
+  --line: #222836;
+  --line-strong: #626b82;
+  --pill: #2c354a;
+  --pill-line: #626b82;
+  --ink: #f3f5f9;
+  --ink-2: #aeb7c9;
+  --ink-3: #828da3;
+  --brand: #7088ff;
+  --brand-ink: #93a5ff;
+  --brand-soft: #1b2342;
+  --good: #3ecf8e;
+  --bad: #f2776f;
+  --grid: #1c2230;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 26%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Alvo do link "pular para o conteúdo" e do foco após troca de tela: sem contornar a página */
+  #conteudo:focus,
+  #conteudo h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* Com viewport-fit=cover, o recorte da tela em paisagem não cobre o conteúdo */
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* O item focado não pode ficar sob o cabeçalho nem sob a barra inferior fixos */
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-top: 4rem;
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Em telas muito baixas (zoom de 400%) as barras deixam de ser fixas */
+  @media (max-height: 400px) {
+    html {
+      scroll-padding-top: 0;
+      scroll-padding-bottom: 0;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply fixed left-3 top-3 z-[90] -translate-y-24 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink focus:translate-y-0 focus:shadow-pop;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition duration-150 placeholder:text-ink-3 focus:border-brand;
+  }
+
+  .input:focus {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 16%, transparent);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white transition duration-150 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:brightness-100 aria-disabled:active:scale-100 dark:text-[#0b1020];
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition duration-150 hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-surface aria-disabled:active:scale-100;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-ink-2 transition duration-150 hover:bg-surface-2 hover:text-ink;
+  }
+
+  /* Brilho estático da marca no topo do login e do cadastro em telas estreitas */
+  .auth-glow {
+    background: radial-gradient(120% 100% at 50% 0%, rgb(43 75 242 / 0.14), transparent 70%);
+  }
+
+  [data-theme="dark"] .auth-glow {
+    background: radial-gradient(120% 100% at 50% 0%, rgb(43 75 242 / 0.28), transparent 70%);
+  }
+
+  /* Banner do perfil: a linguagem da página inicial, sem animação */
+  .brand-banner {
+    background:
+      radial-gradient(60% 140% at 8% 100%, #2b4bf2, transparent 70%),
+      radial-gradient(50% 130% at 55% 0%, #7c4dff, transparent 70%),
+      radial-gradient(45% 130% at 100% 80%, #14b8c9, transparent 70%),
+      #060a18;
+  }
+
+  .kbd {
+    @apply rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-3;
+  }
+}
+
+/* Recharts: mantém os traços recessivos e sem contorno de foco nas áreas */
+.recharts-surface:focus,
+.recharts-wrapper:focus,
+.recharts-sector:focus {
+  outline: none;
+}
+
+[data-motion="paused"] :is(.animate-drift, .animate-drift-alt, .animate-marquee, .animate-ping) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
